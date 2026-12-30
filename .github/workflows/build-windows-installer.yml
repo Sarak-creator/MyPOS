@@ -1,0 +1,49 @@
+name: Build Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    env:
+      DATABASE_URL: postgresql://user:pass@localhost:5432/anachak_build
+      DIRECT_URL: postgresql://user:pass@localhost:5432/anachak_build
+      JWT_SECRET: build_placeholder_secret
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Ensure Electron & Electron Builder Installed
+        run: npm install --no-save electron electron-builder
+
+      - name: Generate Prisma Client & Build Next.js
+        run: npm run build
+
+      - name: Build Windows Installer (.exe)
+        run: npx electron-builder --config electron-builder.json --win --publish never
+
+      - name: Upload Windows Installer Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnachakPOS-Windows-Installer
+          path: |
+            dist/*.exe
+            dist/*.blockmap
+          if-no-files-found: error
+          retention-days: 30
