@@ -2,6 +2,7 @@
   "appId": "com.anachakpos.app",
   "productName": "AnachakPOS",
   "copyright": "Copyright © 2026 Anachak POS Enterprise",
+  "asar": false,
   "npmRebuild": false,
   "nodeGypRebuild": false,
   "buildDependenciesFromSource": false,
@@ -12,7 +13,9 @@
     "electron/**/*",
     ".next/**/*",
     "public/**/*",
+    "prisma/**/*",
     "node_modules/**/*",
+    "next.config.mjs",
     "package.json",
     "fix-fat32.js"
   ],

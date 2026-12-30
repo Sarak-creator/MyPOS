@@ -9,7 +9,162 @@ const fs = require("fs");
 let mainWindow = null;
 let nextServerProcess = null;
 const isDev = process.env.NODE_ENV === "development" || !app.isPackaged;
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
+const serverLogs = [];
+
+function recordServerLog(prefix, chunk) {
+  const text = chunk.toString().trim();
+  if (!text) return;
+  for (const line of text.split(/\r?\n/)) {
+    const entry = `${prefix} ${line}`;
+    serverLogs.push(entry);
+    if (serverLogs.length > 60) serverLogs.shift();
+  }
+}
+
+function getAppDir() {
+  if (app.isPackaged) {
+    const unpacked = path.join(process.resourcesPath || "", "app");
+    if (fs.existsSync(unpacked)) return unpacked;
+  }
+  return path.join(__dirname, "..");
+}
+
+function getLoadingSplashHtml() {
+  return `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background:
+        radial-gradient(at 15% 20%, rgba(20, 184, 166, 0.35), transparent 55%),
+        radial-gradient(at 85% 80%, rgba(99, 102, 241, 0.35), transparent 55%),
+        #0b1120;
+    }
+    .card {
+      padding: 36px 44px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(20px);
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    .logo {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 16px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 22px;
+      background: linear-gradient(135deg, #14b8a6, #047857);
+      box-shadow: 0 10px 24px rgba(20, 184, 166, 0.35);
+    }
+    h1 { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+    p { font-size: 12px; color: #cbd5e1; }
+    .spinner {
+      width: 24px;
+      height: 24px;
+      margin: 18px auto 0;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      border-top-color: #2dd4bf;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">អា</div>
+    <h1>អាណាចក្រPOS</h1>
+    <p>Starting local POS server...</p>
+    <div class="spinner"></div>
+  </div>
+</body>
+</html>`;
+}
+
+function getErrorSplashHtml(errorMessage) {
+  const safeErr = String(errorMessage || "Unknown startup error")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  const safeLogs = serverLogs
+    .slice(-16)
+    .join("\n")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  return `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f8fafc;
+      background: #0f172a;
+    }
+    .card {
+      width: 100%;
+      max-width: 680px;
+      padding: 28px;
+      border-radius: 18px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+    }
+    h1 { font-size: 18px; color: #fca5a5; margin-bottom: 8px; }
+    p { font-size: 13px; color: #cbd5e1; margin-bottom: 14px; }
+    pre {
+      background: #020617;
+      color: #94a3b8;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 11px;
+      max-height: 220px;
+      overflow: auto;
+      white-space: pre-wrap;
+      margin-bottom: 16px;
+    }
+    button {
+      background: #0f766e;
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Failed to start AnachakPOS server</h1>
+    <p>${safeErr}</p>
+    ${safeLogs ? `<pre>${safeLogs}</pre>` : ""}
+    <button onclick="location.reload()">Retry</button>
+  </div>
+</body>
+</html>`;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. Load .env from the correct location (packaged or dev)
@@ -76,6 +231,7 @@ function buildEnvForServer(envFilePath) {
 
   env.PORT = String(PORT);
   env.NODE_ENV = "production";
+  env.ELECTRON_RUN_AS_NODE = "1";
   return env;
 }
 
@@ -84,87 +240,106 @@ function buildEnvForServer(envFilePath) {
 // ─────────────────────────────────────────────────────────────────────────────
 function startProductionServer(envFilePath) {
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (err) => {
+      if (settled) return;
+      settled = true;
+      if (err) reject(err);
+      else resolve();
+    };
+
+    const probeUrl = `http://127.0.0.1:${PORT}/login`;
+
     // First check if a server is already running on PORT
-    const checkReq = http.get(`http://localhost:${PORT}`, () => {
+    const checkReq = http.get(probeUrl, (res) => {
+      res.resume();
       console.log("[Electron] Server already running on port", PORT);
-      resolve();
+      done();
     });
 
-    checkReq.setTimeout(1000);
+    checkReq.setTimeout(1000, () => {
+      checkReq.destroy(new Error("timeout"));
+    });
+
     checkReq.on("error", () => {
-      // Server not running — spawn it
-      const appDir = path.join(__dirname, "..");
+      // Server not running — spawn it in Node mode
+      const appDir = getAppDir();
       const env = buildEnvForServer(envFilePath);
 
-      // In packaged app, .next is mapped to resources/app/.next by electron-builder
-      // We must tell Next.js where distDir is
-      env.NEXT_DIST_DIR = path.join(appDir, ".next");
-
-      // Find node executable
-      const nodeBin = process.execPath; // Electron's node
-      // Use next's CLI script
       const nextScript = path.join(appDir, "node_modules", "next", "dist", "bin", "next");
-
       if (!fs.existsSync(nextScript)) {
-        console.error("[Electron] next bin not found at:", nextScript);
-        reject(new Error("next bin not found"));
+        const msg = `Next.js CLI not found at: ${nextScript}`;
+        console.error("[Electron]", msg);
+        recordServerLog("[ERR]", msg);
+        done(new Error(msg));
         return;
       }
 
-      console.log("[Electron] Spawning Next.js server...");
+      const nextDir = path.join(appDir, ".next");
+      if (!fs.existsSync(nextDir)) {
+        const msg = `Next.js build folder (.next) not found at: ${nextDir}`;
+        console.error("[Electron]", msg);
+        recordServerLog("[ERR]", msg);
+        done(new Error(msg));
+        return;
+      }
+
+      console.log("[Electron] Spawning Next.js server from:", appDir);
       nextServerProcess = spawn(
-        nodeBin,
-        [nextScript, "start", "--port", String(PORT)],
+        process.execPath,
+        [nextScript, "start", "-H", "127.0.0.1", "-p", String(PORT)],
         {
           cwd: appDir,
           env,
           stdio: ["ignore", "pipe", "pipe"],
+          windowsHide: true,
         }
       );
 
       nextServerProcess.stdout.on("data", (data) => {
         const msg = data.toString();
         console.log("[NextServer]", msg.trim());
-        // Resolve when server is ready
-        if (msg.includes("Ready") || msg.includes("started") || msg.includes(String(PORT))) {
-          resolve();
-        }
+        recordServerLog("[OUT]", msg);
       });
 
       nextServerProcess.stderr.on("data", (data) => {
         const msg = data.toString();
         console.error("[NextServer ERR]", msg.trim());
-        // Still resolve after stderr — errors may be non-fatal warnings
-        if (msg.includes("Ready") || msg.includes(String(PORT))) {
-          resolve();
-        }
+        recordServerLog("[ERR]", msg);
       });
 
       nextServerProcess.on("error", (err) => {
         console.error("[Electron] Failed to spawn Next.js:", err);
-        reject(err);
+        recordServerLog("[SPAWN]", err.message);
+        clearInterval(poll);
+        done(err);
       });
 
       nextServerProcess.on("close", (code) => {
         console.warn("[Electron] Next.js server exited with code:", code);
+        recordServerLog("[EXIT]", `Exited with code ${code}`);
+        if (!settled) {
+          clearInterval(poll);
+          done(new Error(`Next.js server exited early with code ${code}`));
+        }
       });
 
-      // Fallback: poll until server responds (max 30s)
+      // Poll until the HTTP server actually serves responses (max 45s)
       let attempts = 0;
-      const maxAttempts = 60;
+      const maxAttempts = 90;
       const poll = setInterval(() => {
         attempts++;
-        const req = http.get(`http://localhost:${PORT}`, (res) => {
+        const req = http.get(probeUrl, (res) => {
+          res.resume();
           clearInterval(poll);
-          console.log("[Electron] Server ready on port", PORT);
-          resolve();
+          console.log("[Electron] Server ready on port", PORT, "status:", res.statusCode);
+          done();
         });
         req.on("error", () => {});
-        req.setTimeout(500);
+        req.setTimeout(500, () => req.destroy());
         if (attempts >= maxAttempts) {
           clearInterval(poll);
-          console.warn("[Electron] Server poll timed out, loading anyway...");
-          resolve();
+          done(new Error(`Timed out waiting for local server on port ${PORT}`));
         }
       }, 500);
     });
@@ -193,26 +368,43 @@ function createWindow() {
     },
   });
 
-  const startUrl = `http://localhost:${PORT}`;
-
-  if (isDev) {
-    mainWindow.loadURL(startUrl);
-  } else {
-    const envFilePath = loadEnvFile();
-    startProductionServer(envFilePath)
-      .then(() => {
-        mainWindow.loadURL(startUrl);
-      })
-      .catch((err) => {
-        console.error("Server failed to start:", err);
-        mainWindow.loadURL(startUrl); // try anyway
-      });
-  }
+  const startUrl = `http://127.0.0.1:${PORT}/login`;
 
   mainWindow.once("ready-to-show", () => {
     mainWindow.show();
     mainWindow.focus();
   });
+
+  mainWindow.webContents.on("did-fail-load", (_event, errorCode, errorDescription, validatedURL) => {
+    if (validatedURL && validatedURL.startsWith("data:")) return;
+    console.error("[Electron] Page failed to load:", errorCode, errorDescription, validatedURL);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      const html = getErrorSplashHtml(`Failed to load ${validatedURL} (${errorDescription})`);
+      mainWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+    }
+  });
+
+  if (isDev) {
+    mainWindow.loadURL(startUrl);
+  } else {
+    // Show splash screen immediately so the window is never blank while Next.js boots
+    mainWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(getLoadingSplashHtml())}`);
+
+    const envFilePath = loadEnvFile();
+    startProductionServer(envFilePath)
+      .then(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.loadURL(startUrl);
+        }
+      })
+      .catch((err) => {
+        console.error("Server failed to start:", err);
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          const html = getErrorSplashHtml(err?.message || String(err));
+          mainWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
+        }
+      });
+  }
 
   // F11 Fullscreen toggle
   mainWindow.webContents.on("before-input-event", (event, input) => {
