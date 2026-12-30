@@ -1261,7 +1261,7 @@ export default function SettingsPage() {
                 ការតុបតែង និងរូបរាងប្រព័ន្ធ (Appearance & Theme Customization)
               </h3>
               <p className="text-xs text-slate-500 mt-1 max-w-2xl">
-                កំណត់ទម្រង់ពន្លឺ (Light/Dark/System) និងកញ្ចប់ពណ៌ប្រព័ន្ធអាជីវកម្មរបស់អ្នក។ ការផ្លាស់ប្តូរទាំងអស់នឹងត្រូវអនុវត្តភ្លាមៗទូទាំងផ្ទាំង POS, របាយការណ៍, និងទំព័រទាំងអស់នៃកម្មវិធី។
+                កំណត់ទម្រង់ពន្លឺ (Light/Dark/Glass/System) និងកញ្ចប់ពណ៌ប្រព័ន្ធអាជីវកម្មរបស់អ្នក។ ការផ្លាស់ប្តូរទាំងអស់នឹងត្រូវអនុវត្តភ្លាមៗទូទាំងផ្ទាំង POS, របាយការណ៍, និងទំព័រទាំងអស់នៃកម្មវិធី។
               </p>
             </div>
 
@@ -1284,6 +1284,8 @@ export default function SettingsPage() {
               <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                 {themeMode === "dark" ? (
                   <Moon className="h-4 w-4 text-indigo-400" />
+                ) : themeMode === "glass" ? (
+                  <Sparkles className="h-4 w-4 text-cyan-500" />
                 ) : themeMode === "system" ? (
                   <Laptop className="h-4 w-4 text-slate-500" />
                 ) : (
@@ -1296,7 +1298,7 @@ export default function SettingsPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Light Mode Card */}
               <button
                 type="button"
@@ -1346,6 +1348,32 @@ export default function SettingsPage() {
                 <h5 className="font-extrabold text-sm text-slate-900">ទម្រង់ងងឹត (Dark Mode)</h5>
                 <p className="text-xs text-slate-500 mt-1">
                   ផ្ទៃងងឹតស្ងប់ស្ងាត់ កាត់បន្ថយការចាំងភ្នែក និងជួយសន្សំសំចៃថ្មលើអេក្រង់ OLED។
+                </p>
+              </button>
+
+              {/* Glass Mode Card (macOS & iOS 27 Liquid Glass) */}
+              <button
+                type="button"
+                onClick={() => setThemeMode("glass")}
+                className={`relative flex flex-col items-start p-4 rounded-2xl border-2 text-left transition-all cursor-pointer overflow-hidden ${
+                  themeMode === "glass"
+                    ? "border-cyan-500 bg-gradient-to-br from-cyan-50/70 via-white/70 to-indigo-50/70 shadow-sm"
+                    : "border-slate-200 hover:border-slate-300 bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between w-full mb-3">
+                  <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-cyan-400 via-sky-500 to-indigo-500 flex items-center justify-center text-white shadow-sm ring-1 ring-white/70">
+                    <Sparkles className="h-5 w-5" />
+                  </div>
+                  {themeMode === "glass" && (
+                    <span className="flex items-center gap-1 text-[11px] font-bold text-cyan-800 bg-cyan-100/90 px-2 py-0.5 rounded-full">
+                      <Check className="h-3 w-3" /> កំពុងប្រើ
+                    </span>
+                  )}
+                </div>
+                <h5 className="font-extrabold text-sm text-slate-900">កញ្ចក់ (Liquid Glass)</h5>
+                <p className="text-xs text-slate-500 mt-1">
+                  រចនាបថកញ្ចក់ថ្លាព្រិលបែប macOS & iOS 27 ជាមួយពន្លឺចាំង និងផ្ទៃខាងក្រោយស្រស់ស្អាត។
                 </p>
               </button>
 

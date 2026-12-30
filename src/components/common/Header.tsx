@@ -26,6 +26,7 @@ import {
   Rows3,
   Image as ImageIcon,
   Sliders,
+  Sparkles,
 } from "lucide-react";
 import { usePOSStore } from "@/store/posStore";
 import { translations } from "@/lib/i18n";
@@ -381,6 +382,8 @@ export default function Header({
           >
             {themeMode === "dark" ? (
               <Moon className="h-3.5 w-3.5 text-indigo-200" />
+            ) : themeMode === "glass" ? (
+              <Sparkles className="h-3.5 w-3.5 text-cyan-200" />
             ) : themeMode === "system" ? (
               <Laptop className="h-3.5 w-3.5 text-white/90" />
             ) : (
@@ -394,7 +397,13 @@ export default function Header({
               }}
             />
             <span className="hidden md:inline text-[11px] text-white/90">
-              {themeMode === "dark" ? "ងងឹត" : themeMode === "system" ? "ស្វ័យប្រវត្តិ" : "ពន្លឺ"}
+              {themeMode === "dark"
+                ? "ងងឹត"
+                : themeMode === "glass"
+                ? "កញ្ចក់"
+                : themeMode === "system"
+                ? "ស្វ័យប្រវត្តិ"
+                : "ពន្លឺ"}
             </span>
           </button>
 
@@ -422,7 +431,7 @@ export default function Header({
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
                   {t.themeMode || "ទម្រង់ពន្លឺ"}
                 </p>
-                <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl">
+                <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl">
                   <button
                     type="button"
                     onClick={() => setThemeMode("light")}
@@ -446,6 +455,18 @@ export default function Header({
                   >
                     <Moon className="h-3 w-3 text-indigo-400" />
                     <span>{t.darkMode || "ងងឹត"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setThemeMode("glass")}
+                    className={`flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                      themeMode === "glass"
+                        ? "bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 text-slate-900 shadow-xs ring-1 ring-white/80"
+                        : "text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    <Sparkles className="h-3 w-3 text-cyan-500" />
+                    <span>{t.glassMode || "កញ្ចក់"}</span>
                   </button>
                   <button
                     type="button"

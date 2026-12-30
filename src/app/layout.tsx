@@ -40,11 +40,13 @@ export default function RootLayout({
                 try {
                   var mode = localStorage.getItem('anachak-theme-mode') || 'light';
                   var palette = localStorage.getItem('anachak-color-palette') || 'emerald-teal';
-                  var isDark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-                  if (isDark) {
+                  var isGlass = mode === 'glass';
+                  var isDark = !isGlass && (mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches));
+                  document.documentElement.classList.remove('dark', 'glass');
+                  if (isGlass) {
+                    document.documentElement.classList.add('glass');
+                  } else if (isDark) {
                     document.documentElement.classList.add('dark');
-                  } else {
-                    document.documentElement.classList.remove('dark');
                   }
                   document.documentElement.setAttribute('data-theme', palette);
                 } catch (e) {}

@@ -1,4 +1,4 @@
-export type ThemeMode = "light" | "dark" | "system";
+export type ThemeMode = "light" | "dark" | "glass" | "system";
 
 export type ColorPaletteId =
   | "emerald-teal"
@@ -120,7 +120,7 @@ export function getSystemPrefersDark(): boolean {
 export function getStoredThemeMode(): ThemeMode {
   if (typeof window === "undefined") return "light";
   const stored = localStorage.getItem(THEME_MODE_STORAGE_KEY) as ThemeMode | null;
-  return stored && ["light", "dark", "system"].includes(stored) ? stored : "light";
+  return stored && ["light", "dark", "glass", "system"].includes(stored) ? stored : "light";
 }
 
 export function getStoredColorPalette(): ColorPaletteId {
@@ -134,12 +134,19 @@ export function applyTheme(mode: ThemeMode, palette: ColorPaletteId): void {
 
   const root = document.documentElement;
 
-  // 1. Resolve dark/light class
-  const isDark = mode === "dark" || (mode === "system" && getSystemPrefersDark());
-  if (isDark) {
+  // 1. Resolve dark / glass / light class
+  const isGlass = mode === "glass";
+  const isDark = !isGlass && (mode === "dark" || (mode === "system" && getSystemPrefersDark()));
+
+  if (isGlass) {
+    root.classList.add("glass");
+    root.classList.remove("dark");
+  } else if (isDark) {
     root.classList.add("dark");
+    root.classList.remove("glass");
   } else {
     root.classList.remove("dark");
+    root.classList.remove("glass");
   }
 
   // 2. Set data-theme attribute

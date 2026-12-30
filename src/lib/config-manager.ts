@@ -75,8 +75,20 @@ export interface ScannerConfig {
 }
 
 export interface AppearanceConfig {
-  themeMode: "light" | "dark" | "system";
-  colorPalette: "emerald-teal" | "ocean-blue" | "sunset-amber" | "royal-indigo" | "rose-crimson" | "midnight-slate";
+  themeMode: "light" | "dark" | "glass" | "system";
+  colorPalette:
+    | "emerald-teal"
+    | "angkor-crimson"
+    | "royal-blue"
+    | "khmer-gold"
+    | "amethyst-purple"
+    | "cyber-slate"
+    | "forest-jade"
+    | "ocean-blue"
+    | "sunset-amber"
+    | "royal-indigo"
+    | "rose-crimson"
+    | "midnight-slate";
 }
 
 export interface BusinessProfileConfig {
