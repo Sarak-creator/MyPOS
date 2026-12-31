@@ -15,11 +15,17 @@
     "public/**/*",
     "prisma/**/*",
     "node_modules/**/*",
+    {
+      "from": "node_modules/.prisma",
+      "to": "node_modules/.prisma",
+      "filter": ["**/*"]
+    },
     "next.config.mjs",
     "package.json",
     "fix-fat32.js"
   ],
   "win": {
+    "icon": "electron/icon.ico",
     "target": [
       {
         "target": "nsis",
@@ -38,6 +44,9 @@
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
     "shortcutName": "អាណាចក្រPOS",
+    "installerIcon": "electron/icon.ico",
+    "uninstallerIcon": "electron/icon.ico",
+    "installerHeaderIcon": "electron/icon.ico",
     "artifactName": "AnachakPOS-Setup-${version}.exe"
   },
   "portable": {

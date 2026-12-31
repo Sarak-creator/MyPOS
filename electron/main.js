@@ -356,6 +356,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 640,
     title: "អាណាចក្រPOS - Enterprise POS & ERP System",
+    icon: path.join(__dirname, process.platform === "win32" ? "icon.ico" : "icon.png"),
     backgroundColor: "#0f172a",
     autoHideMenuBar: true,
     show: false,

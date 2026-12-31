@@ -19,6 +19,9 @@ import {
   SquareMenu,
   Rows3,
   Sliders,
+  Laptop,
+  Headphones,
+  Tag,
 } from "lucide-react";
 import { usePOSStore } from "@/store/posStore";
 import { translations } from "@/lib/i18n";
@@ -54,6 +57,9 @@ export default function ProductGrid({ onOpenPayment, onOpenMobileCart }: Product
   const t = translations[language];
 
   const [products, setProducts] = useState<ProductItem[]>([]);
+  const [liveCategories, setLiveCategories] = useState<
+    Array<{ id: string; slug: string; nameKh: string; nameEn: string; icon?: string }>
+  >([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
@@ -81,13 +87,16 @@ export default function ProductGrid({ onOpenPayment, onOpenMobileCart }: Product
           nameEn: p.nameEn || p.nameKh,
           priceUsd: Number(p.salePriceUsd),
           costPriceUsd: Number(p.costPriceUsd),
-          categorySlug: p.categorySlug || "smartphones",
+          categorySlug: p.categorySlug || "general",
           stockQty: Number(p.stockQty || 0),
           type: p.type || "STANDARD_ITEM",
           imageUrl: p.imageUrl || "",
           imeiList: p.imeiList || [],
         }));
         setProducts(mapped);
+        if (Array.isArray(data.categories)) {
+          setLiveCategories(data.categories);
+        }
       }
     } catch (err) {
       console.error("Failed to load POS products:", err);
@@ -178,12 +187,28 @@ export default function ProductGrid({ onOpenPayment, onOpenMobileCart }: Product
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
+  const getCategoryIcon = (slug: string, iconName?: string) => {
+    const key = (iconName || slug || "").toLowerCase();
+    if (key.includes("smartphone") || key.includes("phone") || key.includes("tablet")) return Smartphone;
+    if (key.includes("cpu") || key.includes("spare") || key.includes("part")) return Cpu;
+    if (key.includes("wrench") || key.includes("repair") || key.includes("service")) return Wrench;
+    if (key.includes("sparkle") || key.includes("accessor")) return Sparkles;
+    if (key.includes("laptop") || key.includes("computer")) return Laptop;
+    if (key.includes("headphone") || key.includes("audio")) return Headphones;
+    if (key.includes("package") || key.includes("box")) return Package;
+    return Tag;
+  };
+
   const categories = [
     { slug: "ALL", label: t.allCategories, icon: Layers },
-    { slug: "smartphones", label: t.catSmartphones, icon: Smartphone },
-    { slug: "spare-parts", label: t.catSpareParts, icon: Cpu },
-    { slug: "repair-services", label: t.catRepairServices, icon: Wrench },
-    { slug: "accessories", label: t.catAccessories, icon: Sparkles },
+    ...liveCategories.map((c) => ({
+      slug: c.slug,
+      label:
+        language === "km"
+          ? c.nameKh || c.nameEn || c.slug
+          : c.nameEn || c.nameKh || c.slug,
+      icon: getCategoryIcon(c.slug, c.icon),
+    })),
   ];
 
   const filteredProducts = products.filter((p) => {
@@ -381,22 +406,23 @@ export default function ProductGrid({ onOpenPayment, onOpenMobileCart }: Product
       </div>
 
       {/* Category Tabs & Layout Mode Switcher Toolbar */}
-      <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
-        <div className="flex gap-2 shrink-0">
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <div className="flex items-center gap-2 flex-1 min-w-0 overflow-x-auto pb-1 no-scrollbar">
           {categories.map((cat) => {
             const Icon = cat.icon;
             const isSelected = selectedCategory === cat.slug;
             return (
               <button
                 key={cat.slug}
+                type="button"
                 onClick={() => setSelectedCategory(cat.slug)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition shadow-2xs ${
+                className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold whitespace-nowrap transition shadow-2xs ${
                   isSelected
                     ? "bg-teal-700 text-white shadow-teal-900/20"
                     : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >
-                <Icon className={`h-4 w-4 ${isSelected ? "text-white" : "text-slate-500"}`} />
+                <Icon className={`h-4 w-4 shrink-0 ${isSelected ? "text-white" : "text-slate-500"}`} />
                 <span>{cat.label}</span>
               </button>
             );
@@ -404,7 +430,7 @@ export default function ProductGrid({ onOpenPayment, onOpenMobileCart }: Product
         </div>
 
         {/* Runtime Layout Quick-Switch Buttons & Style Config Modal Trigger */}
-        <div className="flex items-center gap-1 bg-white border border-slate-200 p-1 rounded-xl shadow-2xs shrink-0 ml-auto">
+        <div className="flex items-center gap-1 bg-white border border-slate-200 p-1 rounded-xl shadow-2xs shrink-0 mb-1">
           <button
             type="button"
             onClick={() => setLayout("classic")}

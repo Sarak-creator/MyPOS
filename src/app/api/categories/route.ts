@@ -174,6 +174,8 @@ export async function PUT(request: Request) {
       data: updateData,
     });
 
+    invalidateCategoryCache(tenantId || category.tenantId);
+
     return NextResponse.json({
       success: true,
       category,
@@ -207,9 +209,11 @@ export async function DELETE(request: Request) {
       data: { categoryId: null },
     });
 
-    await prisma.category.delete({
+    const deleted = await prisma.category.delete({
       where: { id },
     });
+
+    invalidateCategoryCache(deleted.tenantId);
 
     return NextResponse.json({
       success: true,
